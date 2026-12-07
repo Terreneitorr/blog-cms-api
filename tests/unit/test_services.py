@@ -58,6 +58,14 @@ def test_editar_inexistente(servicio):
         servicio.editar("nada", CambiosPost(title="x", excerpt="x", content="x"))
 
 
+def test_obtener_publicado_oculta_los_borradores(servicio):
+    servicio.crear(nuevo("borrador", published=False))
+    servicio.crear(nuevo("publico"))
+    assert servicio.obtener_publicado("publico").slug == "publico"
+    with pytest.raises(PostNoEncontrado):
+        servicio.obtener_publicado("borrador")
+
+
 def test_eliminar_y_eliminar_de_nuevo(servicio):
     servicio.crear(nuevo())
     servicio.eliminar("uno")

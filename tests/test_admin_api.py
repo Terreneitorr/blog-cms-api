@@ -214,6 +214,8 @@ def test_openapi_documenta_todos_los_endpoints_y_codigos(client):
     rutas = spec["paths"]
     assert set(rutas) == {
         "/health",
+        "/api/v1/posts",
+        "/api/v1/posts/{slug}",
         f"{BASE}/login",
         f"{BASE}/logout",
         f"{BASE}/posts",
@@ -246,3 +248,29 @@ def test_health_responde_sin_sesion_y_con_version(client):
     r = client.get("/health")
     assert r.status_code == 200 and r.json() == {"status": "ok"}
     assert r.headers["X-API-Version"] == "1"
+
+
+# ---------- Lectura pública ----------
+def test_publico_lista_solo_publicados_sin_sesion_y_sin_content(admin):
+    crear(admin, slug="visible")
+    crear(admin, slug="oculto", published=False)
+    admin.post(f"{BASE}/logout")
+    r = admin.get("/api/v1/posts")
+    assert r.status_code == 200
+    assert [p["slug"] for p in r.json()["data"]] == ["visible"]
+    assert "content" not in r.json()["data"][0]
+
+
+def test_publico_detalle_de_publicado_y_borrador_404(admin):
+    crear(admin, slug="visible")
+    crear(admin, slug="oculto", published=False)
+    admin.post(f"{BASE}/logout")
+    ok = admin.get("/api/v1/posts/visible")
+    assert ok.status_code == 200 and ok.json()["content"]
+    assert admin.get("/api/v1/posts/oculto").status_code == 404
+    assert admin.get("/api/v1/posts/nada").status_code == 404
+
+
+def test_publico_no_permite_escribir(client):
+    assert client.post("/api/v1/posts", json={}).status_code == 405
+    assert client.delete("/api/v1/posts/x").status_code == 405

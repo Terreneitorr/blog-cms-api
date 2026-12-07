@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     # herramientas de prueba reciban la cookie.
     cookie_secure: bool = True
     session_hours: int = 8
+    # Orígenes del frontend autorizados por CORS, separados por coma. Vacío = sin CORS
+    # (lo correcto si el frontend llama a /api por el mismo dominio, vía rewrite).
+    cors_origins: str = ""
+
+    @property
+    def cors_origins_lista(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def sqlalchemy_url(self) -> str:

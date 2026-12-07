@@ -1,10 +1,12 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 
 from app.api.errors import registrar_errores
-from app.api.routers import auth, posts
+from app.api.routers import auth, posts, public
+from app.infrastructure.config import get_settings
 from app.infrastructure.db import create_tables
 
 API_VERSION = "1"
@@ -43,6 +45,15 @@ async def cabecera_de_version(request: Request, call_next):
 
 registrar_errores(app)
 
+if origenes := get_settings().cors_origins_lista:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origenes,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Content-Type"],
+    )
+
 
 def _openapi_sin_422():
     """FastAPI anuncia 422 en la documentación; aquí los datos inválidos devuelven 400.
@@ -71,6 +82,7 @@ app.openapi = _openapi_sin_422
 
 app.include_router(auth.router)
 app.include_router(posts.router)
+app.include_router(public.router)
 
 
 @app.get("/health", tags=["Operación"], summary="Healthcheck", include_in_schema=True)

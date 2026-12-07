@@ -27,6 +27,13 @@ class PostService:
             raise PostNoEncontrado(slug)
         return post
 
+    def obtener_publicado(self, slug: str) -> Post:
+        """Para lectores: un borrador se comporta como si no existiera."""
+        post = self.obtener(slug)
+        if not post.published:
+            raise PostNoEncontrado(slug)
+        return post
+
     def crear(self, datos: NuevoPost) -> Post:
         return self._posts.agregar(Post.crear(datos, self._ahora()))
 
